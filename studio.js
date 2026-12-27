@@ -45,16 +45,10 @@ function nashville(name){
  const root=name.match(/^[A-G][♭♯]?/)[0]
  return (scales[$('key').selectedIndex].indexOf(root)+1)+name.slice(root.length)
 }
-function inKey(text){
- return text.replace(/\b(A3|C4|E4)\b/g,n=>label(transpose({A3:57,C4:60,E4:64}[n])))
- .replace('starting on A.', 'starting on '+note(transpose(57))+'.')
- .replace('ending on A, then C.', 'ending on '+note(transpose(57))+', then '+note(transpose(60))+'.')
- .replace('The C just','The '+note(transpose(60))+' just')
-}
 function setKey(index){
- const scale=scales[index], oldShift=shift
+ const scale=scales[index]
  shift=index>6?index-12:index
- call=call.map(n=>n-oldShift+shift)
+
  spell=(scale.some(n=>n.includes('♭'))?'C D♭ D E♭ E F G♭ G A♭ A B♭ B':'C C♯ D D♯ E F F♯ G G♯ A A♯ B').split(' ')
  natural.forEach((pitch,i)=>spell[(pitch+index)%12]=scale[i])
  pitches=[48,50,52,53,55,57,59,60,62,64,65,67,69,71].map(transpose)
@@ -74,30 +68,17 @@ scales.forEach(([major,,,,,minor],index)=>{
 })
 $('key').onchange=()=>reset(()=>setKey($('key').selectedIndex))
 const presets=[['Night Bus','AFCG','AFME','ADFG','AFDG'],['Daybreak','CFAG','CFDA','MFAF','CBFA'],['Undercurrent','DEAF','ADEG','DFAE','EAFG']]
-// Each exercise pairs a playing instruction with a listening goal.
 const modes=[
- ['Motif','Build a hook',
-  ['Copy a two-bar idea','Listen for two bars. When “Your turn” appears, play A3 on 1, C4 halfway between 2 and 3, then E4 on 3. Repeat in the next bar. Leave beat 4 silent.','The C just before beat 3 gives the phrase its bounce. Try to make that timing feel the same both times.'],
-  ['Change the ending','Echo the two bars. Keep the rhythm and the first five notes. For the last note, choose a different chord tone from the final chord.','A familiar beginning makes a small change stand out. Listen for which ending sounds most settled.'],
-  ['Move the rhythm','Count “1 and 2 and 3 and 4 and”. In both answer bars, play A3 on the “and” after 1, C4 on 3 and E4 on the “and” after 3.','The melody is the same as exercise 1, shifted half a beat later. Notice how it sits against the kick drum.'],
-  ['Make space','In each answer bar play A3 on 1 and E4 on 3. Leave out C4. Keep counting through the rests.','Removing a note lets you hear the drums between your notes. Can you still recognise the original idea?']],
- ['Target','Follow the chords',
-  ['Find a landing note','Play the lowest chord tone shown for your right hand on beat 1 of each bar. Hold it for four beats. Let the backing play the bass.','Each note belongs to the chord underneath it. Hear how even a repeated note can sound different when the bass moves.'],
-  ['Move as little as possible','Start on the chord tone closest to E4. On beat 1 of each new bar, play the nearest chord tone. Keep the same note if it belongs to both chords.','Small steps connect the chords into a smooth melody. This is called voice leading.'],
-  ['Create tension, then resolve it','Find the leftmost note of the next right-hand chord. On beat 4, play the next note up in the selected scale. On beat 1, step down to the target.','The first note leads your ear towards the next one. Listen for the release when the chord and your target arrive together.'],
-  ['Arrive early','Look one chord ahead. Play its first right-hand note halfway between beat 4 and the next beat 1. Hold it across the chord change.','Playing early creates forward motion. Listen for the backing catching up to your melody.']],
- ['Hands','Play with both hands',
-  ['Separate the hands','On your piano, play the chart’s bass note with your left hand on beat 1. Tap E4 with your right hand on 2 and 4. Repeat with the next bass note.','The app leaves out the bass and chord attacks here. Keeping one right-hand note steady lets you focus on moving the left hand in time.'],
-  ['Add the chord','Play the bass on beat 1. On beat 2, play the three right-hand notes together. Rest on 3 and 4 while you find the next shape. Open Fingerings for help.','Separating bass and chord gives you time to plan the next hand position. Listen for two clean attacks.'],
-  ['Play between beats','Keep the bass on 1. Count “1 and 2 and 3 and 4 and”. Play the right-hand chord on the “and” after 2, then rest.','The left hand marks the pulse while the right hand plays between beats. Listen for a short gap before beat 3.'],
-  ['Give each hand a turn','Play the bass on 1 and 3. With your right hand, play one chord tone on 2 and another on 4. Repeat the rhythm as the chord changes.','A reliable left hand gives you room to invent a melody. Aim for an even bass pulse while your right hand changes notes.']],
- ['Ear','Find it by ear',
-  ['Match three notes','Listen to three notes starting on A3. Sing them back. At “Your turn”, play them in order, starting on A. Repeat the same phrase until you can match it.','A known first note gives you a reference for the next jump. The score checks pitch in order, in any octave. Timing is up to you.'],
-  ['Hear the ending first','During the example, listen for the last note. Sing it during the gap. When it’s your turn, play all three notes and compare the last one with what you sang.','Singing before playing helps you predict a sound before your fingers search for it.'],
-  ['Follow the jumps','Listen for whether each jump goes up or down. Say the two directions aloud, then start on A3 and play the three notes without looking at the screen.','Direction narrows the choices. If the direction is right but the note is wrong, try a smaller or larger jump next time.'],
-  ['Write an answer','Copy the three notes when it’s your turn. Add one note of your own before the loop restarts. Try ending on A, then C. Only the first three notes are scored.','Keeping the first three notes fixed lets you hear how your own ending changes the character of the phrase.']],
- ['Free','Make a sketch',
-  ['Record a short idea','Press Record. Pick two chord tones, make up a rhythm and repeat it over the next chord. Change one note each time around. Stop and play back the take.','Listen for the part you could sing back. Use that as the starting point for your next take.']]]
+ ['Motif','Copy a two-bar piano phrase','Change the final note of a two-bar phrase','Start a phrase half a beat late','Leave a rest between two notes'],
+ ['Target','Land on a chord tone on beat 1','Connect chords with the smallest steps','Resolve a scale neighbour into a chord tone','Anticipate a chord change by half a beat'],
+ ['Hands','Play moving bass under a repeated note','Play a right-hand chord after a bass note','Play offbeat chords over a steady bass','Alternate bass notes and melody'],
+ ['Ear','Copy three pitches by ear','Sing the last pitch before playing','Identify the direction of two pitch jumps','Answer a three-note phrase with a fourth note'],
+ ['Free','Record a two-note rhythm over four chords']
+]
+let exercise,preview,previewTimer,revealed=false
+const positions=new Map()
+function identity(){return mode+'-'+steps[mode]}
+function position(){return positions.get(identity())??0n}
 let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
 const sample=fetch('house.wav').then(r=>r.arrayBuffer()).catch(()=>null)
 function showChart(){
@@ -108,7 +89,7 @@ function showChart(){
 function highlight(i){
  bar=i;let ns=chords[seq[i]].slice(2)
  keys.forEach((k,n)=>k.classList.toggle('target',mode!==3&&ns.includes(n)))
- $('notes').textContent=mode===3?inKey('Ear training · start on A3'):'RH '+ns.map(label).join(' · ')
+ $('notes').textContent=mode===3?'Ear training · start on '+label(transpose(57)):'RH '+ns.map(label).join(' · ')
  Array.from($('chart').children).forEach((k,j)=>k.classList.toggle('on',j===i))
 }
 function reset(fn){let playing=run;stop();fn();if(playing)start()}
@@ -116,42 +97,66 @@ function change(newSeq){reset(()=>{let [name,...list]=presets[$('mood').selected
  let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart();showStep()})}
 $('shuffle').onclick=()=>change(true);$('mood').onchange=()=>change(false)
 function choose(i){mode=i;Array.from($('tabs').children).forEach((k,j)=>k.classList.toggle('selected',i===j))
- $('title').textContent=modes[i][1];showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
+ $('lessonSelect').replaceChildren()
+ modes[i].slice(1).forEach((name,j)=>$('lessonSelect').append(new Option((j+1)+'. '+name,j)))
+ $('lessonSelect').selectedIndex=steps[i]
+ showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
 modes.forEach(([name],i)=>{let k=document.createElement('button');k.innerHTML='<b>0'+(i+1)+'</b>'+name;k.onclick=()=>{if(i!==mode)reset(()=>choose(i))};$('tabs').append(k)})
 function showStep(){
- const index=steps[mode], total=modes[mode].length-2
- $('steps').hidden=total<2
- $('position').textContent=(index+1)+' of '+total
- $('prev').disabled=index===0
- $('nextStep').disabled=index===total-1
- $('newCall').hidden=mode!==3
- const [title,task,why]=modes[mode][index+2]
- $('title').textContent=title
- $('instruction').textContent=inKey(task)
- $('why').textContent=inKey(why)
- const targets=[...seq].map(c=>chords[c][2])
- const above=n=>pitches[pitches.indexOf(n)+1]
- const example=mode===1?[
-  'This loop · '+targets.map(label).join(' → '),
-  'Try starting on '+label(chords[seq[0]].slice(2).reduce((a,b)=>Math.abs(a-transpose(64))<=Math.abs(b-transpose(64))?a:b)),
-  'Bars 1 → 2 · '+label(above(targets[1]))+' on 4 → '+label(targets[1])+' on 1',
-  'Bars 1 → 2 · play '+label(targets[1])+' on the “and” after 4'
- ][index]:mode===2?'Left hand · '+[...seq].map(c=>label(chords[c][1])).join(' → '):mode===3?'Use Reveal to check the notes. Choose New phrase when ready.':mode===0?'Bars 1–2 · Listen　 /　 Bars 3–4 · Your turn':''
- $('example').textContent=example
- $('example').hidden=!example
+ const index=steps[mode], number=position()
+ const harmony=[...seq].map(c=>chords[c])
+ exercise=makeExercise(mode,index,number,harmony,pitches)
+ revealed=mode!==3
+ $('position').textContent='Variation '+(number+1n)
+ $('prev').disabled=number===0n
+ $('instruction').textContent=exercise.task
+ $('why').textContent=exercise.why
+ $('example').textContent=exercise.hint
+ $('feedback').textContent=''
+ $('scoreTitle').textContent=exercise.bars===2?'Listen · bars 1–2':'Suggested part · 4 bars'
+ $('action').textContent=mode===3?'Reveal':'Fingerings'
+ showScore()
+}
+function showScore(){
+ $('sheet').hidden=!revealed
+ if(!revealed){$('score').replaceChildren();return}
+ const music=writeScore(exercise,[...seq].map(c=>chords[c]),scales[$('key').selectedIndex][0])
+ ABCJS.renderAbc('score',music,{responsive:'resize',staffwidth:exercise.bars===2?560:890,
+  paddingtop:4,paddingbottom:4,paddingleft:10,paddingright:10,add_classes:true,
+  foregroundColor:'#272336',format:{gchordfont:'Helvetica 15 bold'}})
+ $('score').classList.toggle('short',exercise.bars===2)
+ $('paper').scrollLeft=0
 }
 function move(delta){
- const n=steps[mode]+delta
- if(n<0||n>=modes[mode].length-2)return
- reset(()=>{steps[mode]=n;showStep();$('feedback').textContent=''})
+ const n=position()+delta
+ if(n<0n)return
+ reset(()=>{positions.set(identity(),n);showStep()})
 }
-$('prev').onclick=()=>move(-1)
-$('nextStep').onclick=()=>move(1)
-$('newCall').onclick=()=>reset(()=>{call=makeCall(call);$('feedback').textContent='New phrase ready'})
-
-$('action').onclick=()=>{if(mode!==3)return $('fingers').showModal()
- if(!phrase.length)return $('feedback').textContent='Press Play to hear the first phrase.'
- $('feedback').textContent='Phrase • '+phrase.map(label).join(' – ')}
+$('lessonSelect').onchange=()=>reset(()=>{steps[mode]=$('lessonSelect').selectedIndex;showStep()})
+$('prev').onclick=()=>move(-1n)
+$('nextStep').onclick=()=>move(1n)
+$('action').onclick=()=>{
+ if(mode!==3)return $('fingers').showModal()
+ revealed=!revealed;showScore()
+ $('action').textContent=revealed?'Hide score':'Reveal'
+ $('feedback').textContent=revealed?'Phrase · '+exercise.events.map(e=>label(e.ns[0])).join(' – '):''
+}
+function endPreview(){
+ clearTimeout(previewTimer)
+ if(preview){preview.gain.setTargetAtTime(0,ctx.currentTime,.01);preview=null}
+ $('hear').textContent='▶ Hear score'
+}
+$('hear').onclick=()=>{
+ if(preview)return endPreview()
+ if(run)stop()
+ init();preview=ctx.createGain();preview.connect(parts[3])
+ const q=60/speed,t=ctx.currentTime+.06
+ $('hear').textContent='■ Stop score'
+ for(const e of exercise.events)for(const n of e.ns){
+  tone(n,t+e.at*q/2,e.len*q/2*.94,.26/Math.sqrt(e.ns.length),preview)
+ }
+ previewTimer=setTimeout(endPreview,exercise.bars*4*q*1000+180)
+}
 function hit(n,k,v=.85){
  init();tone(n,ctx.currentTime,.85,.26*v,parts[3]);if(k)flash(k)
  if(mode===3){
@@ -191,25 +196,14 @@ $('record').onclick=()=>{
  r.start();$('record').textContent='■ Finish';$('record').classList.add('live');if(!run)start()
  }catch{$('feedback').textContent='This browser cannot record the audio mix.'}}
 function later(t,fn){let token=id;setTimeout(()=>{if(token===id)fn()},Math.max(0,(t-ctx.currentTime)*1000))}
-let call=[]
-function makeCall(previous){
- const options=[]
- for(const middle of [60,62,64,67].map(transpose)){
-  for(const last of [57,60,62,64,67].map(transpose)){
-   if(last!==middle && (middle!==previous[1]||last!==previous[2]))options.push([transpose(57),middle,last])
-  }
- }
- return options[Math.floor(Math.random()*options.length)]
-}
 function schedule(b,t,q){
  if(b<0){tone(b===-4?88:81,t,.08,.38,outputs[4]);later(t,()=>$('cue').textContent='Count in · '+(b+5));return}
  let p=b%16,i=Math.floor(p/4),s=p%4,h=steps[mode]
- if(!p&&mode===3&&!call.length)call=makeCall([])
- let current=call
+ let current=mode===3?exercise.events.map(e=>e.ns[0]):[]
  later(t,()=>{
  if(!s)highlight(i)
- if(!p){phrase=current;answer=[];accept=false;if(mode===3)$('feedback').textContent=inKey('Listen · first note A3')}
- if(p===8&&mode===3){accept=true;if(!$('feedback').textContent.startsWith('Phrase'))$('feedback').textContent='Your turn · play three notes'}
+ if(!p){phrase=current;answer=[];accept=false;if(mode===3&&!revealed)$('feedback').textContent='Listen · first note '+label(transpose(57))}
+ if(p===8&&mode===3){accept=true;if(!revealed)$('feedback').textContent='Your turn · play three notes'}
  $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(i+1))+' · '+(s+1)+'/4'
  document.querySelectorAll('.beats i').forEach((el,j)=>el.classList.toggle('lit',Math.floor(j/4)===i&&j<=p))
  })
@@ -221,17 +215,19 @@ function schedule(b,t,q){
  }
  if(s===2&&mode!==2)tone(bass,t+q*.5,q*1.24,.17,outputs[2])
  if(mode!==2&&(s===0||s===2||s===3&&i%2))notes.forEach((n,j)=>tone(n,t+q*(s===0?.02:.5)+j*.008,q*(s?.44:1.55),s?.054:.082,outputs[1]))
- if(mode===3&&[0,2,4].includes(p))tone(call[p/2],t,q*1.6,.39,outputs[3])
- if(mode===0){
- let pattern=[[0,57],[1.5,60],[2,64],[4,57],[5.5,60],[6,64]].map(([at,n])=>[at,transpose(n)])
- if(h===1)pattern[5][1]=chords[seq[1]][3]
- pattern.forEach(([at,n],j)=>{if(h===2)at+=.5;if(Math.floor(at)!==p||h===3&&j%3===1)return
- let when=t+q*(at-p);tone(n,when,q*.83,.29,outputs[3]);later(when,()=>flash(keys.get(n)))})}
+ if(mode===0||mode===3){
+  for(const e of exercise.events){
+   if(Math.floor(e.at/2)!==p)continue
+   const when=t+(e.at%2)*q/2,n=e.ns[0]
+   tone(n,when,e.len*q/2*.94,mode===3?.39:.29,outputs[3])
+   if(mode===0)later(when,()=>flash(keys.get(n)))
+  }
+ }
 }
 function tick(){if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;while(next<ctx.currentTime+.12){let q=60/speed;schedule(count++,next,q);next+=q}}
-function stop(){run=false;id++;clearInterval(timer);finish();outputs?.forEach(g=>g.gain.setTargetAtTime(0,ctx.currentTime,.012));$('play').textContent='▶　Play';$('cue').textContent='Ready · 4 beats in';accept=false;phrase=[];highlight(0);document.querySelectorAll('.lit').forEach(k=>k.classList.remove('lit'))}
+function stop(){endPreview();run=false;id++;clearInterval(timer);finish();outputs?.forEach(g=>g.gain.setTargetAtTime(0,ctx.currentTime,.012));$('play').textContent='▶　Play';$('cue').textContent='Ready · 4 beats in';accept=false;phrase=[];highlight(0);document.querySelectorAll('.lit').forEach(k=>k.classList.remove('lit'))}
 async function start(){
- init();run=true;let token=++id;$('play').textContent='■　Stop'
+ endPreview();init();run=true;let token=++id;$('play').textContent='■　Stop'
  try{if(!kit)kit=await ctx.decodeAudioData((await sample).slice(0));if(token!==id)return
  outputs=parts.map(p=>{let g=ctx.createGain();g.connect(p);return g});count=-4;next=ctx.currentTime+.06;tick();timer=setInterval(tick,25)
  }catch(e){stop();$('cue').textContent='Audio error · reload';console.error(e)}}
