@@ -97,13 +97,15 @@ function change(newSeq){reset(()=>{let [name,...list]=presets[$('mood').selected
  let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart();showStep()})}
 $('shuffle').onclick=()=>change(true);$('mood').onchange=()=>change(false)
 function choose(i){mode=i;Array.from($('tabs').children).forEach((k,j)=>k.classList.toggle('selected',i===j))
- $('lessonSelect').replaceChildren()
- modes[i].slice(1).forEach((name,j)=>$('lessonSelect').append(new Option((j+1)+'. '+name,j)))
- $('lessonSelect').selectedIndex=steps[i]
  showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
 modes.forEach(([name],i)=>{let k=document.createElement('button');k.innerHTML='<b>0'+(i+1)+'</b>'+name;k.onclick=()=>{if(i!==mode)reset(()=>choose(i))};$('tabs').append(k)})
 function showStep(){
  const index=steps[mode], number=position()
+ const total=modes[mode].length-1
+ $('title').textContent=modes[mode][index+1]
+ $('exerciseCount').textContent='Exercise '+(index+1)+' of '+total
+ $('prevExercise').disabled=index===0
+ $('nextExercise').disabled=index===total-1
  const harmony=[...seq].map(c=>chords[c])
  exercise=makeExercise(mode,index,number,harmony,pitches)
  revealed=mode!==3
@@ -132,7 +134,13 @@ function move(delta){
  if(n<0n)return
  reset(()=>{positions.set(identity(),n);showStep()})
 }
-$('lessonSelect').onchange=()=>reset(()=>{steps[mode]=$('lessonSelect').selectedIndex;showStep()})
+function moveExercise(delta){
+ const index=steps[mode]+delta
+ if(index<0||index>=modes[mode].length-1)return
+ reset(()=>{steps[mode]=index;showStep()})
+}
+$('prevExercise').onclick=()=>moveExercise(-1)
+$('nextExercise').onclick=()=>moveExercise(1)
 $('prev').onclick=()=>move(-1n)
 $('nextStep').onclick=()=>move(1n)
 $('action').onclick=()=>{
