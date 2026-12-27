@@ -15,6 +15,9 @@ const note=n=>'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[n%12],label=n=
 const chords={
  A:['Am7',45,60,64,67],F:['Fmaj7',41,60,64,69],C:['Cadd9',48,62,64,67],G:['Gsus4',43,60,62,67],
  D:['Dm7',38,60,65,69],E:['Em7',40,62,67,71],B:['G',43,59,62,67],M:['Cmaj7',48,59,64,67]}
+// Nashville numbers use C as 1, including progressions centred on its relative minor.
+const degrees={C:1,D:2,E:3,F:4,G:5,A:6,B:7}
+const nashville=name=>degrees[name[0]]+name.slice(1)
 const presets=[['Night Bus','AFCG','AFME','ADFG','AFDG'],['Daybreak','CFAG','CFDA','MFAF','CBFA'],['Undercurrent','DEAF','ADEG','DFAE','EAFG']]
 const modes=[
  ['Motif','Build a hook','Listen for two bars, then echo the rhythm on A, C and E. Let the last beat breathe.','Keep the rhythm. Change just the final note to a purple key.','Start the same idea half a beat later. Keep the gaps between notes.','Drop the middle note. Let the backing fill the space.'],
@@ -25,8 +28,8 @@ const modes=[
 let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
 const sample=fetch('house.wav').then(r=>r.arrayBuffer()).catch(()=>null)
 function showChart(){
- $('chart').innerHTML=[...seq].map(c=>{let [name,b,...ns]=chords[c];return '<div class="bar">'+name+'<span><strong>'+label(b)+'</strong> · '+ns.map(note).join(' ')+'</span><div class="beats">'+('<i></i>'.repeat(4))+'</div></div>'}).join('')
- $('fingerList').innerHTML=[...seq].map(c=>{let [name,b,x,y,z]=chords[c];return '<p><b>'+name+'</b>　LH '+label(b)+'<br>RH　'+label(x)+' (1)　'+label(y)+' ('+(y-x<4?2:3)+')　'+label(z)+' (5)</p>'}).join('')
+ $('chart').innerHTML=[...seq].map(c=>{let [name,b,...ns]=chords[c];return '<div class="bar">'+name+' <small class="degree">'+nashville(name)+'</small><span><strong>'+label(b)+'</strong> · '+ns.map(note).join(' ')+'</span><div class="beats">'+('<i></i>'.repeat(4))+'</div></div>'}).join('')
+ $('fingerList').innerHTML=[...seq].map(c=>{let [name,b,x,y,z]=chords[c];return '<p><b>'+name+' · '+nashville(name)+'</b>　LH '+label(b)+'<br>RH　'+label(x)+' (1)　'+label(y)+' ('+(y-x<4?2:3)+')　'+label(z)+' (5)</p>'}).join('')
  highlight(0)
 }
 function highlight(i){
