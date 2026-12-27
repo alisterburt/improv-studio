@@ -22,7 +22,7 @@ const modes=[
  ['Hands','Free up your right hand','Play the bass note with your left hand on beat 1. Tap E with your right on beats 2 and 4.','Keep the bass steady. Play the three chart notes together on beat 2.','Move the right hand to the “and” after beat 2. Leave beat 4 empty.','Play the bass on beats 1 and 3. Answer with a two-note melody in your right hand.'],
  ['Ear','Find it by ear','The phrase starts on A3. Sing it back, then play it in bars 3 and 4. Any octave works.','Sing the last note before you touch a key. Then play all three notes.','Listen for the direction of each jump. Play the phrase without looking down.','Echo the three notes, then make up a fourth to finish the phrase.'],
  ['Free','Make a sketch','Play freely over the loop. Record a take when you find something worth keeping.']]
-let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,phase=-1
+let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
 const sample=fetch('house.wav').then(r=>r.arrayBuffer()).catch(()=>null)
 function showChart(){
  $('chart').innerHTML=[...seq].map(c=>{let [name,b,...ns]=chords[c];return '<div class="bar">'+name+'<span><strong>'+label(b)+'</strong> · '+ns.map(note).join(' ')+'</span><div class="beats">'+('<i></i>'.repeat(4))+'</div></div>'}).join('')
@@ -40,8 +40,25 @@ function change(newSeq){reset(()=>{let [name,...list]=presets[$('mood').selected
  let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart()})}
 $('shuffle').onclick=()=>change(true);$('mood').onchange=()=>change(false)
 function choose(i){mode=i;Array.from($('tabs').children).forEach((k,j)=>k.classList.toggle('selected',i===j))
- $('title').textContent=modes[i][1];$('instruction').textContent=modes[i][2];$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
-modes.forEach(([name],i)=>{let k=document.createElement('button');k.innerHTML='<b>0'+(i+1)+'</b>'+name;k.onclick=()=>reset(()=>choose(i));$('tabs').append(k)})
+ $('title').textContent=modes[i][1];showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
+modes.forEach(([name],i)=>{let k=document.createElement('button');k.innerHTML='<b>0'+(i+1)+'</b>'+name;k.onclick=()=>{if(i!==mode)reset(()=>choose(i))};$('tabs').append(k)})
+function showStep(){
+ const index=steps[mode], total=modes[mode].length-2
+ $('steps').hidden=total<2
+ $('position').textContent=(index+1)+' of '+total
+ $('prev').disabled=index===0
+ $('nextStep').disabled=index===total-1
+ $('newCall').hidden=mode!==3
+ $('instruction').textContent=modes[mode][index+2]
+}
+function move(delta){
+ const n=steps[mode]+delta
+ if(n<0||n>=modes[mode].length-2)return
+ reset(()=>{steps[mode]=n;showStep();$('feedback').textContent=''})
+}
+$('prev').onclick=()=>move(-1)
+$('nextStep').onclick=()=>move(1)
+$('newCall').onclick=()=>reset(()=>{call=makeCall(call);$('feedback').textContent='New phrase ready'})
 showChart();choose(0)
 $('action').onclick=()=>{if(mode!==3)return $('fingers').showModal()
  if(!phrase.length)return $('feedback').textContent='Press Play to hear the first phrase.'
@@ -86,17 +103,25 @@ $('record').onclick=()=>{
  }catch{$('feedback').textContent='This browser cannot record the audio mix.'}}
 function later(t,fn){let token=id;setTimeout(()=>{if(token===id)fn()},Math.max(0,(t-ctx.currentTime)*1000))}
 let call=[]
+function makeCall(previous){
+ const options=[]
+ for(const middle of [60,62,64,67]){
+  for(const last of [57,60,62,64,67]){
+   if(last!==middle && (middle!==previous[1]||last!==previous[2]))options.push([57,middle,last])
+  }
+ }
+ return options[Math.floor(Math.random()*options.length)]
+}
 function schedule(b,t,q){
  if(b<0){tone(b===-4?88:81,t,.08,.38,outputs[4]);later(t,()=>$('cue').textContent='Count in · '+(b+5));return}
- let p=b%16,i=Math.floor(p/4),s=p%4,h=Math.floor(b/32)%4
- if(!p&&mode===3){let pool=[57,60,62,64,67],second=1+Math.floor(Math.random()*4);call=[57,pool[second],pool[(second+1+Math.floor(Math.random()*4))%5]]}
+ let p=b%16,i=Math.floor(p/4),s=p%4,h=steps[mode]
+ if(!p&&mode===3&&!call.length)call=makeCall([])
  let current=call
  later(t,()=>{
  if(!s)highlight(i)
  if(!p){phrase=current;answer=[];accept=false;if(mode===3)$('feedback').textContent='Listen · first note A3'}
  if(p===8&&mode===3){accept=true;if(!$('feedback').textContent.startsWith('Phrase'))$('feedback').textContent='Your turn · play three notes'}
- $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(Math.floor(b/4)%8+1))+' · '+(s+1)+'/4'
- if(b%32===0)$('instruction').textContent=modes[mode][mode===4?2:h+2]
+ $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(i+1))+' · '+(s+1)+'/4'
  document.querySelectorAll('.beats i').forEach((el,j)=>el.classList.toggle('lit',Math.floor(j/4)===i&&j<=p))
  })
  let [name,bass,...notes]=chords[seq[i]],src=ctx.createBufferSource()
