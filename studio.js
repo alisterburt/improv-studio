@@ -19,12 +19,30 @@ const chords={
 const degrees={C:1,D:2,E:3,F:4,G:5,A:6,B:7}
 const nashville=name=>degrees[name[0]]+name.slice(1)
 const presets=[['Night Bus','AFCG','AFME','ADFG','AFDG'],['Daybreak','CFAG','CFDA','MFAF','CBFA'],['Undercurrent','DEAF','ADEG','DFAE','EAFG']]
+// Each exercise pairs a playing instruction with a listening goal.
 const modes=[
- ['Motif','Build a hook','Listen for two bars, then echo the rhythm on A, C and E. Let the last beat breathe.','Keep the rhythm. Change just the final note to a purple key.','Start the same idea half a beat later. Keep the gaps between notes.','Drop the middle note. Let the backing fill the space.'],
- ['Target','Land on the change','On beat 1 of each bar, play the lowest purple key. Listen for notes you can keep.','Choose the nearest purple key as the chord changes. Keep the movement small.','Play one white key above your target on beat 4. Resolve down on beat 1.','Anticipate each new chord by half a beat. Hold the note across the change.'],
- ['Hands','Free up your right hand','Play the bass note with your left hand on beat 1. Tap E with your right on beats 2 and 4.','Keep the bass steady. Play the three chart notes together on beat 2.','Move the right hand to the “and” after beat 2. Leave beat 4 empty.','Play the bass on beats 1 and 3. Answer with a two-note melody in your right hand.'],
- ['Ear','Find it by ear','The phrase starts on A3. Sing it back, then play it in bars 3 and 4. Any octave works.','Sing the last note before you touch a key. Then play all three notes.','Listen for the direction of each jump. Play the phrase without looking down.','Echo the three notes, then make up a fourth to finish the phrase.'],
- ['Free','Make a sketch','Play freely over the loop. Record a take when you find something worth keeping.']]
+ ['Motif','Build a hook',
+  ['Copy a two-bar idea','Listen for two bars. When “Your turn” appears, play A3 on 1, C4 halfway between 2 and 3, then E4 on 3. Repeat in the next bar. Leave beat 4 silent.','The C just before beat 3 gives the phrase its bounce. Try to make that timing feel the same both times.'],
+  ['Change the ending','Echo the two bars. Keep the rhythm and the first five notes. For the last note, choose a different purple key from the final chord.','A familiar beginning makes a small change stand out. Listen for which ending sounds most settled.'],
+  ['Move the rhythm','Count “1 and 2 and 3 and 4 and”. In both answer bars, play A3 on the “and” after 1, C4 on 3 and E4 on the “and” after 3.','The melody is the same as exercise 1, shifted half a beat later. Notice how it sits against the kick drum.'],
+  ['Make space','In each answer bar play A3 on 1 and E4 on 3. Leave out C4. Keep counting through the rests.','Removing a note lets you hear the drums between your notes. Can you still recognise the original idea?']],
+ ['Target','Follow the chords',
+  ['Find a landing note','Play the leftmost purple key with your right hand on beat 1 of each bar. Hold it for four beats. Let the backing play the bass.','Each note belongs to the chord underneath it. Hear how even a repeated note can sound different when the bass moves.'],
+  ['Move as little as possible','Start on E4 or the closest purple key. On each new beat 1, play the nearest purple key to your last note. Repeat that note if it stays purple.','Small steps connect the chords into a smooth melody. This is called voice leading.'],
+  ['Create tension, then resolve it','Find the leftmost note of the next right-hand chord. On beat 4, play the white key immediately above it. On beat 1, step down to the target.','The first note leads your ear towards the next one. Listen for the release when the chord and your target arrive together.'],
+  ['Arrive early','Look one chord ahead. Play its first right-hand note halfway between beat 4 and the next beat 1. Hold it across the chord change.','Playing early creates forward motion. Listen for the backing catching up to your melody.']],
+ ['Hands','Play with both hands',
+  ['Separate the hands','On your piano, play the chart’s bass note with your left hand on beat 1. Tap E4 with your right hand on 2 and 4. Repeat with the next bass note.','The app leaves out the bass and chord attacks here. Keeping one right-hand note steady lets you focus on moving the left hand in time.'],
+  ['Add the chord','Play the bass on beat 1. On beat 2, play the three right-hand notes together. Rest on 3 and 4 while you find the next shape. Open Fingerings for help.','Separating bass and chord gives you time to plan the next hand position. Listen for two clean attacks.'],
+  ['Play between beats','Keep the bass on 1. Count “1 and 2 and 3 and 4 and”. Play the right-hand chord on the “and” after 2, then rest.','The left hand marks the pulse while the right hand plays between beats. Listen for a short gap before beat 3.'],
+  ['Give each hand a turn','Play the bass on 1 and 3. With your right hand, play one purple key on 2 and another on 4. Repeat the rhythm as the chord changes.','A reliable left hand gives you room to invent a melody. Aim for an even bass pulse while your right hand changes notes.']],
+ ['Ear','Find it by ear',
+  ['Match three notes','Listen to three notes starting on A3. Sing them back. At “Your turn”, play them in order, starting on A. Repeat the same phrase until you can match it.','A known first note gives you a reference for the next jump. The score checks pitch in order, in any octave. Timing is up to you.'],
+  ['Hear the ending first','During the example, listen for the last note. Sing it during the gap. When it’s your turn, play all three notes and compare the last one with what you sang.','Singing before playing helps you predict a sound before your fingers search for it.'],
+  ['Follow the jumps','Listen for whether each jump goes up or down. Say the two directions aloud, then start on A3 and play the three notes without looking at the screen.','Direction narrows the choices. If the direction is right but the note is wrong, try a smaller or larger jump next time.'],
+  ['Write an answer','Copy the three notes when it’s your turn. Add one note of your own before the loop restarts. Try ending on A, then C. Only the first three notes are scored.','Keeping the first three notes fixed lets you hear how your own ending changes the character of the phrase.']],
+ ['Free','Make a sketch',
+  ['Record a short idea','Press Record. Pick two purple notes, make up a rhythm and repeat it over the next chord. Change one note each time around. Stop and play back the take.','Listen for the part you could sing back. Use that as the starting point for your next take.']]]
 let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
 const sample=fetch('house.wav').then(r=>r.arrayBuffer()).catch(()=>null)
 function showChart(){
@@ -40,7 +58,7 @@ function highlight(i){
 }
 function reset(fn){let playing=run;stop();fn();if(playing)start()}
 function change(newSeq){reset(()=>{let [name,...list]=presets[$('mood').selectedIndex];$('song').textContent=name
- let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart()})}
+ let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart();showStep()})}
 $('shuffle').onclick=()=>change(true);$('mood').onchange=()=>change(false)
 function choose(i){mode=i;Array.from($('tabs').children).forEach((k,j)=>k.classList.toggle('selected',i===j))
  $('title').textContent=modes[i][1];showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
@@ -52,7 +70,20 @@ function showStep(){
  $('prev').disabled=index===0
  $('nextStep').disabled=index===total-1
  $('newCall').hidden=mode!==3
- $('instruction').textContent=modes[mode][index+2]
+ const [title,task,why]=modes[mode][index+2]
+ $('title').textContent=title
+ $('instruction').textContent=task
+ $('why').textContent=why
+ const targets=[...seq].map(c=>chords[c][2])
+ const above=n=>pitches[pitches.indexOf(n)+1]
+ const example=mode===1?[
+  'This loop · '+targets.map(label).join(' → '),
+  'Try starting on '+label(chords[seq[0]].slice(2).reduce((a,b)=>Math.abs(a-64)<=Math.abs(b-64)?a:b)),
+  'Bars 1 → 2 · '+label(above(targets[1]))+' on 4 → '+label(targets[1])+' on 1',
+  'Bars 1 → 2 · play '+label(targets[1])+' on the “and” after 4'
+ ][index]:mode===2?'Left hand · '+[...seq].map(c=>label(chords[c][1])).join(' → '):mode===3?'Use Reveal to check the notes. Choose New phrase when ready.':mode===0?'Bars 1–2 · Listen　 /　 Bars 3–4 · Your turn':''
+ $('example').textContent=example
+ $('example').hidden=!example
 }
 function move(delta){
  const n=steps[mode]+delta
