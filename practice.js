@@ -11,6 +11,7 @@ function makeExercise(m,step,number,harmony,scale){
   x^=x+Math.imul(x^(x>>>7),x|61)
   return list[((x^(x>>>14))>>>0)%list.length]
  }
+ if(m>=5)return advanced(m,step,k,harmony,scale,pick)
  const add=(at,n,len=2,hand='R')=>events.push({at,ns:[n].flat(),len,hand})
  const beat=t=>['1','1 &','2','2 &','3','3 &','4','4 &'][t%8]
  const line=a=>a.map(label).join(' → ')
@@ -18,12 +19,13 @@ function makeExercise(m,step,number,harmony,scale){
  const anchor=scale[5]
  let task,why,hint
  if(m===0){
-  const pool=[5,7,8,9,11].map(i=>scale[i])
-  const a=pool[Number(number%5n)],b=pick(pool.filter(n=>n!==a)),c=pick(pool.filter(n=>n!==b))
+  // Both bars use only pitches common to the two chords.
+  const pool=scale.slice(5).filter(n=>harmony.slice(0,2).every(row=>row.slice(1).some(x=>x%12===n%12)))
+  const a=pool[Number(number%BigInt(pool.length))],b=pick(pool.filter(n=>n!==a)),c=pick(pool.filter(n=>n!==b&&n!==a))
   const start=step===2?1:0
   const times=[start,pick([2,3])+start,pick([4,5])+start]
   const pitches=[a,b,c]
-  const last=step===1?pick(notes[1].filter(n=>n!==c)):c
+  const last=step===1?pick(notes[1].filter(n=>n!==c&&n!==b)):c
   for(let j=0;j<3;j++){
    if(step===3&&j===1)continue
    const length=j===2?1:Math.min(2,times[j+1]-times[j])
@@ -40,7 +42,7 @@ function makeExercise(m,step,number,harmony,scale){
        'A familiar beginning makes a small change stand out. Which ending sounds more settled?',
        'Starting between drum hits creates a push against the pulse. Keep counting even as the notes fall between beats.',
        'The rests are part of the rhythm. Listen for the drums coming through between your two notes.'][step]
-  hint='Bar 1 · '+events.filter(e=>e.at<8).map(e=>label(e.ns[0])+' on '+beat(e.at)).join('   ·   ')
+  hint='Same chords in both halves · '+harmony[0][0]+' → '+harmony[1][0]+' · Bar 1 · '+events.filter(e=>e.at<8).map(e=>label(e.ns[0])+' on '+beat(e.at)).join('   ·   ')
  }else if(m===1){
   const first=Number(number%3n)
   const targets=notes.map((ns,i)=>i?pick(ns):ns[first])
@@ -122,7 +124,7 @@ function makeExercise(m,step,number,harmony,scale){
  return {events,task,why,hint,bars:m===0||m===3?2:4}
 }
 
-// ABC uses middle C = C and L:1/8. Accidentals come from the key signature.
+// ABC uses middle C = C and L:1/16. Accidentals come from the key signature.
 function writeScore(exercise,harmony,major){
  const both=exercise.events.some(e=>e.hand==='L')
  const ascii=s=>s.replaceAll('♯','#').replaceAll('♭','b')
@@ -133,24 +135,24 @@ function writeScore(exercise,harmony,major){
  function voice(hand){
   const bars=[]
   for(let i=0;i<exercise.bars;i++){
-   let t=i*8,bar=hand==='R'?'"'+ascii(harmony[i][0])+'"':''
+   let t=i*8,bar=hand==='R'?'"'+ascii(harmony[i%4][0])+'"':''
    function rest(until){
     while(t<until){
-     const d=[8,4,2,1].find(x=>t%x===0&&t+x<=until)
-     bar+='z'+d+' ';t+=d
+     const d=[8,4,2,1,.5].find(x=>t%x===0&&t+x<=until)
+     bar+='z'+(d*2)+' ';t+=d
     }
    }
    for(const e of exercise.events.filter(e=>e.hand===hand&&Math.floor(e.at/8)===i)){
     rest(e.at)
     const ns=e.ns.map(pitch)
-    bar+=(ns.length===1?ns[0]:'['+ns.join('')+']')+e.len
+    bar+=(ns.length===1?ns[0]:'['+ns.join('')+']')+(e.len*2)
     t+=e.len
     if(t%2===0)bar+=' '
    }
    rest(8*(i+1));bars.push(bar)
   }
-  return bars.join('|')+'|]'
+  return bars.map((bar,i)=>bar+(i===bars.length-1?'|]':i%(window.innerWidth<650?2:4)===(window.innerWidth<650?1:3)?'|\n':'|')).join('')
  }
- const header='X:1\nM:4/4\nL:1/8\n'+(both?'%%score { R L }\nV:R clef=treble\nV:L clef=bass\n':'')+'K:'+ascii(major)+'\n'
+ const header='X:1\nM:4/4\nL:1/16\n'+(both?'%%score { R L }\nV:R clef=treble\nV:L clef=bass\n':'')+'K:'+ascii(major)+'\n'
  return header+(both?'[V:R] '+voice('R')+'\n[V:L] '+voice('L'):voice('R'))
 }

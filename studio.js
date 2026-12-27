@@ -13,16 +13,19 @@ const note=n=>spell[n%12],label=n=>note(n)+(Math.floor(n/12)-1)
 function renderKeyboard(){
  keys.clear()
  $('keys').replaceChildren()
- const first=pitches[0]-(natural.includes(pitches[0]%12)?0:1)
- const last=pitches.at(-1)+(natural.includes(pitches.at(-1)%12)?0:1)
+ const compact=window.innerWidth<600&&$('range').value!=='all'
+ const start=compact?($('range').value==='low'?0:5):0
+ const first=pitches[start]-(natural.includes(pitches[start]%12)?0:1)
+ const end=compact?start+8:13
+ const last=pitches[end]+(natural.includes(pitches[end]%12)?0:1)
  const count=Array.from({length:last-first+1},(_,i)=>first+i).filter(n=>natural.includes(n%12)).length
  let whites=0
  for(let n=first;n<=last;n++){
   const k=document.createElement('button'), i=pitches.indexOf(n)
   if(natural.includes(n%12))whites++
   else{
-   k.className='black'
-   k.style.left='calc(5px + (100% - 10px) * '+(whites/count)+' - 2.25%)'
+   k.className='black';k.style.width=(62/count)+'%'
+   k.style.left='calc(5px + (100% - 10px) * '+(whites/count)+' - '+(31/count)+'%)'
   }
   k.title=label(n)
   k.setAttribute('aria-label',label(n)+(i>=0?' shortcut '+letters[i]:''))
@@ -30,8 +33,27 @@ function renderKeyboard(){
   keys.set(n,k);bind(k,n);$('keys').append(k)
  }
 }
-function bind(k,n){k.onpointerdown=e=>{e.preventDefault();hit(n,k)};k.onclick=e=>{if(!e.detail)hit(n,k)}}
-function flash(k){k.classList.add('down');clearTimeout(k.t);k.t=setTimeout(()=>k.classList.remove('down'),270)}
+const touches=new Map()
+function bind(k,n){
+ k.dataset.pitch=n
+ k.onpointerdown=e=>{
+  e.preventDefault()
+  k.setPointerCapture?.(e.pointerId)
+  touches.set(e.pointerId,k)
+  hit(n,k)
+ }
+ k.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('#keys button')
+  if(over&&over!==touches.get(e.pointerId)){
+   touches.set(e.pointerId,over)
+   hit(Number(over.dataset.pitch),over)
+  }
+ }
+ k.onlostpointercapture=k.onpointerup=k.onpointercancel=e=>touches.delete(e.pointerId)
+ k.onclick=e=>{if(!e.detail)hit(n,k)}
+}
+function flash(k){if(!k)return;k.classList.add('down');clearTimeout(k.t);k.t=setTimeout(()=>k.classList.remove('down'),270)}
 function tone(n,t,d,v,out){
  let f=440*2**((n-69)/12)
  for(let [h,a] of [[1,1],[2,.28],[3,.11],[4,.045]]){
@@ -73,16 +95,23 @@ const modes=[
  ['Target','Land on a chord tone on beat 1','Connect chords with the smallest steps','Resolve a scale neighbour into a chord tone','Anticipate a chord change by half a beat'],
  ['Hands','Play moving bass under a repeated note','Play a right-hand chord after a bass note','Play offbeat chords over a steady bass','Alternate bass notes and melody'],
  ['Ear','Copy three pitches by ear','Sing the last pitch before playing','Identify the direction of two pitch jumps','Answer a three-note phrase with a fourth note'],
- ['Free','Record a two-note rhythm over four chords']
+ ['Free','Record a two-note rhythm over four chords'],
+ ['Voice leading','Connect right-hand chord shapes','Bring out the top melody'],
+ ['Syncopation','Place sixteenths before the beat','Anticipate the bass in sixteenths'],
+ ['Extensions','Build ninth chords from guide tones','Resolve ninths to thirds'],
+ ['Inner voices','Move a middle voice and return','Accent a moving inner voice'],
+ ['Independence','Play offbeats over root and fifth','Play four beats over a 3 + 3 + 2 bass'],
+ ['Reharmonisation','Repeat a melody over new chords','Adapt a melody to new chords'],
+ ['Composition','Develop a hook across 16 bars','Create a 16-bar breakdown and return']
 ]
 let exercise,preview,previewTimer,revealed=false
 const positions=new Map()
 function identity(){return mode+'-'+steps[mode]}
 function position(){return positions.get(identity())??0n}
-let mode=0,seq='AFCG',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
+let mode=0,seq='AFAF',speed=120,ctx,parts,stream,kit,rec,run=false,id=0,timer,outputs,next,count,bar=0,answer=[],phrase=[],accept=false,steps=modes.map(()=>0)
 const sample=fetch('house.wav').then(r=>r.arrayBuffer()).catch(()=>null)
 function showChart(){
- $('chart').innerHTML=[...seq].map(c=>{let [name,b,...ns]=chords[c];return '<div class="bar">'+name+' <small class="degree">'+nashville(name)+'</small><span><strong>'+label(b)+'</strong> · '+ns.map(note).join(' ')+'</span><div class="beats">'+('<i></i>'.repeat(4))+'</div></div>'}).join('')
+ $('chart').innerHTML=[...seq].map(c=>{let [name,b,...ns]=chords[c];return '<div class="bar">'+name+' <small class="degree">'+nashville(name)+'</small><span><strong>'+label(b)+'</strong> '+ns.map(note).join(' ')+'</span><div class="beats">'+('<i></i>'.repeat(4))+'</div></div>'}).join('')
  $('fingerList').innerHTML=[...seq].map(c=>{let [name,b,x,y,z]=chords[c];return '<p><b>'+name+' · '+nashville(name)+'</b>　LH '+label(b)+'<br>RH　'+label(x)+' (1)　'+label(y)+' ('+(y-x<4?2:3)+')　'+label(z)+' (5)</p>'}).join('')
  highlight(0)
 }
@@ -93,12 +122,32 @@ function highlight(i){
  Array.from($('chart').children).forEach((k,j)=>k.classList.toggle('on',j===i))
 }
 function reset(fn){let playing=run;stop();fn();if(playing)start()}
-function change(newSeq){reset(()=>{let [name,...list]=presets[$('mood').selectedIndex];$('song').textContent=name
- let options=list.filter(v=>v!==seq);seq=newSeq?options[Math.floor(Math.random()*options.length)]:list[0];showChart();showStep()})}
+// Keep practice harmony and ear prompts separate from full progressions.
+const banks={
+ echo:[['AFAF','AMAM','FAFA'],['MAMA','FAFA','AMAM'],['DFDF','FDFD','EMEM']],
+ colour:[['AFDM','ADFM'],['MFDA','MDAF'],['DAFM','DFAM']],
+ compare:[['AFMD','MDAF'],['FADM','DMFA'],['DAFM','FMDA']]
+}
+const loops={}
+function updateLoop(shuffle=false){
+ const mood=$('mood').selectedIndex
+ const family=mode===0||mode===3?'echo':mode===7||mode===8?'colour':mode===10?'compare':'full'
+ const bucket=family+mood
+ const list=family==='full'?presets[mood].slice(1):banks[family][mood]
+ const other=list.filter(v=>v!==loops[bucket])
+ seq=loops[bucket]=shuffle?other[Math.floor(Math.random()*other.length)]:(loops[bucket]||list[0])
+ $('song').textContent=presets[mood][0]
+ $('shuffle').textContent=family==='echo'?'↻ New pair':'↻ New chords'
+ showChart()
+}
+function change(shuffle){reset(()=>{updateLoop(shuffle);showStep()})}
 $('shuffle').onclick=()=>change(true);$('mood').onchange=()=>change(false)
-function choose(i){mode=i;Array.from($('tabs').children).forEach((k,j)=>k.classList.toggle('selected',i===j))
- showStep();$('action').textContent=i===3?'Reveal':'Fingerings';$('feedback').textContent='';highlight(0)}
-modes.forEach(([name],i)=>{let k=document.createElement('button');k.innerHTML='<b>0'+(i+1)+'</b>'+name;k.onclick=()=>{if(i!==mode)reset(()=>choose(i))};$('tabs').append(k)})
+function choose(i){
+ mode=i;$('set').selectedIndex=i;updateLoop();showStep()
+}
+modes.forEach(([name],i)=>$('set').append(new Option(name,i)))
+$('set').onchange=()=>reset(()=>choose($('set').selectedIndex))
+$('level').onchange=()=>{endPreview();showStep()}
 function showStep(){
  const index=steps[mode], number=position()
  const total=modes[mode].length-1
@@ -108,22 +157,24 @@ function showStep(){
  $('nextExercise').disabled=index===total-1
  const harmony=[...seq].map(c=>chords[c])
  exercise=makeExercise(mode,index,number,harmony,pitches)
- revealed=mode!==3
+ revealed=mode!==3&&$('level').selectedIndex===0
  $('position').textContent='Variation '+(number+1n)
  $('prev').disabled=number===0n
  $('instruction').textContent=exercise.task
  $('why').textContent=exercise.why
- $('example').textContent=exercise.hint
+ $('example').textContent=$('level').selectedIndex===0?exercise.hint:''
+ if($('level').selectedIndex===2&&mode!==3)$('instruction').textContent='Invent your own version of “'+$('title').textContent+'” over the chart. Record one pass, then compare it with the example.'
  $('feedback').textContent=''
- $('scoreTitle').textContent=exercise.bars===2?'Listen · bars 1–2':'Suggested part · 4 bars'
- $('action').textContent=mode===3?'Reveal':'Fingerings'
+ $('scoreTitle').textContent=exercise.bars===2?'Listen · bars 1–2':'Suggested part · '+exercise.bars+' bars'
+ $('action').textContent=revealed?'Fingerings':'Reveal'
  showScore()
 }
 function showScore(){
+ describeGenerator(mode,steps[mode],exercise,[...seq].map(c=>chords[c]),pitches)
  $('sheet').hidden=!revealed
  if(!revealed){$('score').replaceChildren();return}
  const music=writeScore(exercise,[...seq].map(c=>chords[c]),scales[$('key').selectedIndex][0])
- ABCJS.renderAbc('score',music,{responsive:'resize',staffwidth:exercise.bars===2?560:890,
+ ABCJS.renderAbc('score',music,{responsive:'resize',staffwidth:exercise.bars===2||window.innerWidth<650?500:890,
   paddingtop:4,paddingbottom:4,paddingleft:10,paddingright:10,add_classes:true,
   foregroundColor:'#272336',format:{gchordfont:'Helvetica 15 bold'}})
  $('score').classList.toggle('short',exercise.bars===2)
@@ -144,10 +195,10 @@ $('nextExercise').onclick=()=>moveExercise(1)
 $('prev').onclick=()=>move(-1n)
 $('nextStep').onclick=()=>move(1n)
 $('action').onclick=()=>{
- if(mode!==3)return $('fingers').showModal()
+ if(mode!==3&&revealed)return $('fingers').showModal()
  revealed=!revealed;showScore()
- $('action').textContent=revealed?'Hide score':'Reveal'
- $('feedback').textContent=revealed?'Phrase · '+exercise.events.map(e=>label(e.ns[0])).join(' – '):''
+ $('action').textContent=revealed?(mode===3?'Hide score':'Fingerings'):'Reveal'
+ $('feedback').textContent=revealed&&mode===3?'Phrase · '+exercise.events.map(e=>label(e.ns[0])).join(' – '):''
 }
 function endPreview(){
  clearTimeout(previewTimer)
@@ -212,17 +263,17 @@ function schedule(b,t,q){
  if(!s)highlight(i)
  if(!p){phrase=current;answer=[];accept=false;if(mode===3&&!revealed)$('feedback').textContent='Listen · first note '+label(transpose(57))}
  if(p===8&&mode===3){accept=true;if(!revealed)$('feedback').textContent='Your turn · play three notes'}
- $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(i+1))+' · '+(s+1)+'/4'
+ $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(mode===11?Math.floor(b/4)%16+1:i+1))+' · '+(s+1)+'/4'
  document.querySelectorAll('.beats i').forEach((el,j)=>el.classList.toggle('lit',Math.floor(j/4)===i&&j<=p))
  })
  let [name,bass,...notes]=chords[seq[i]],src=ctx.createBufferSource()
  src.buffer=kit;src.playbackRate.value=speed/120;src.connect(outputs[0]);src.start(t,p*.5,.5)
  if(!s){
- if(mode!==2)tone(bass,t+q*.045,q*2.6,.225,outputs[2])
+ if(![2,5,6,7,8,9,10].includes(mode))tone(bass,t+q*.045,q*2.6,.225,outputs[2])
  for(let n of notes)pad(n,t,q)
  }
- if(s===2&&mode!==2)tone(bass,t+q*.5,q*1.24,.17,outputs[2])
- if(mode!==2&&(s===0||s===2||s===3&&i%2))notes.forEach((n,j)=>tone(n,t+q*(s===0?.02:.5)+j*.008,q*(s?.44:1.55),s?.054:.082,outputs[1]))
+ if(s===2&&![2,5,6,7,8,9,10].includes(mode))tone(bass,t+q*.5,q*1.24,.17,outputs[2])
+ if(![2,5,6,7,8,9,10].includes(mode)&&(s===0||s===2||s===3&&i%2))notes.forEach((n,j)=>tone(n,t+q*(s===0?.02:.5)+j*.008,q*(s?.44:1.55),s?.054:.082,outputs[1]))
  if(mode===0||mode===3){
   for(const e of exercise.events){
    if(Math.floor(e.at/2)!==p)continue
@@ -240,7 +291,12 @@ async function start(){
  outputs=parts.map(p=>{let g=ctx.createGain();g.connect(p);return g});count=-4;next=ctx.currentTime+.06;tick();timer=setInterval(tick,25)
  }catch(e){stop();$('cue').textContent='Audio error · reload';console.error(e)}}
 $('play').onclick=()=>run?stop():start()
-function tempo(step){speed=Math.min(140,Math.max(110,speed+step));$('bpm').textContent=speed+' bpm'}
+function tempo(step){speed=Math.min(140,Math.max(60,speed+step));$('bpm').textContent=speed+' bpm'}
 $('less').onclick=()=>tempo(-2);$('more').onclick=()=>tempo(2)
 $('key').selectedIndex=0
 setKey(0);choose(0)
+
+function fitKeys(){renderKeyboard();highlight(bar)}
+$('range').onchange=fitKeys
+window.matchMedia?.('(max-width:599px)').addEventListener?.('change',fitKeys)
+window.matchMedia?.('(max-width:649px)').addEventListener?.('change',showScore)

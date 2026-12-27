@@ -1,0 +1,120 @@
+button,select,input,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,select,header button,footer button,#action,#hear,#play,#record,#mood,#shuffle,.keyControls select,.switcher button,.tempo button{min-height:46px;min-width:46px}
+button:active{filter:brightness(1.25)}
+select,.keyControls select,#mood{font-size:16px}
+#keys button{min-height:0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#keys kbd{pointer-events:none}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+#tabs label,.rangeLabel{display:flex;gap:10px;align-items:center;color:#cbb5ff;font-size:14px;margin:0}
+#tabs select,.rangeLabel select{flex:1;min-width:0;max-width:100%;width:100%}
+#tabs label{white-space:nowrap}
+#tabs option{color:#faf7ff;background:#302d40}
+.rangeLabel{display:none}
+#logic{background:#211f2d;border-radius:12px;margin:8px 0 15px;padding:0 15px}
+#logic summary{padding:14px 0;color:#dac8ff;font-weight:600;cursor:pointer}
+#logic p{margin:0;padding:0 0 12px;font-size:15px}
+#logic #used{color:#ffbf99}
+#fingers{max-height:90dvh;overflow:auto}
+#sliders input{height:44px;width:60%}
+#sliders label{align-items:center;margin:5px 0}
+#paper{touch-action:pan-x pan-y pinch-zoom}
+#keys .black{font-size:12px}
+#keys{height:168px}
+#cue{font-variant-numeric:tabular-nums}
+#sheet .row{gap:4px}
+main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+@media(pointer:coarse){#keys kbd{display:none}#keys button{padding-bottom:18px}#keys .black{padding-bottom:12px}}
+@media(max-width:700px){
+ header{height:auto;min-height:62px;gap:4px;flex-wrap:wrap}
+ header div{display:flex;gap:12px;font-size:0}
+ .strip>.row{flex-wrap:wrap;gap:6px}
+ #cue{font-size:13px}
+ .cover{padding:16px 10px}
+ .cover .controls{display:grid;grid-template-columns:1fr auto 1fr;gap:6px}
+ .tempo{display:flex;align-items:center;padding:0}
+ .tempo b{width:54px}
+ .tempo button{padding:4px}
+ #play,#record{padding:6px 3px;white-space:nowrap;font-size:13px}
+ .strip .controls{gap:10px}
+ #tabs{gap:9px}
+ #tabs label{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+ #tabs select{padding:8px 6px}
+ .switcher button{font-size:13px}
+ #tabs,.switchers{margin:14px 0}
+ .lessonHead{align-items:center}
+ .keyControls{gap:8px;flex-wrap:wrap}
+ .keyControls select{padding:6px 4px}
+ #sheet small{letter-spacing:0}
+ #chart .bar{font-size:clamp(12px,3.4vw,17px);letter-spacing:-.3px}
+}
+@media(max-width:599px){.rangeLabel{display:flex;margin:10px 0}#keys .black{font-size:11px}#keys .black kbd{display:none}#keys button{font-size:14px}#keys{height:165px}}
+@media(max-width:369px){.cover .controls{grid-template-columns:1fr 1fr}.tempo{grid-column:1/-1;grid-row:2;justify-content:space-between}.keyControls small{font-size:10px}#tabs{grid-template-columns:1fr}.switcher button{font-size:11px}header span{font-size:15px}}
+header{height:auto;min-height:62px;gap:12px;letter-spacing:0}
+header span{font-size:18px;letter-spacing:-.6px}
+header .keyControls{font-size:14px}
+header .keyControls select{background:#2d293e}
+.cover{padding:12px 18px;display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.cover:after{background:linear-gradient(90deg,#241d37fa,#271e40ed 55%,#2119349c)}
+#tabs{margin:0;gap:10px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#tabs label{font-size:0;gap:0;display:block}
+#tabs select{background:#3b3351;color:#fcfaff;display:block;padding:8px;width:100%;font-size:16px}
+.cover .switchers{grid-row:1;grid-column:2;display:flex;gap:10px;margin:0;flex-wrap:nowrap}
+.cover .switcher{grid-template-columns:46px auto 46px;gap:0;background:#231d34ef;border-radius:10px;font-size:13px}
+.cover .switcher button{padding:0;font:26px/1 system-ui}
+.cover .switcher span{white-space:nowrap;padding:0 9px}
+.lessonHead{grid-column:1/-1;align-items:center}
+#title{font-size:19px;letter-spacing:-.3px}
+.cover #instruction{grid-column:1/-1;margin:-5px 0 1px;font-size:14px;color:#f5efff;max-width:780px}
+#action{background:#322944}
+.strip{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;align-items:center;padding:11px 18px 16px}
+.transport{display:flex;align-items:center}
+#song{display:none}
+#chart{grid-column:1/-1;margin:0}
+#play,#record{font-size:14px;min-width:76px;padding:10px 14px}
+.tempo{padding:0}
+.strip .controls{gap:8px}
+.strip>.row{justify-content:space-between}
+#shuffle,#mood{padding:8px 12px}
+#sheet{margin:10px 0 6px;padding:4px 8px}
+#sheet>.row{padding:0 2px}
+.listenNotes #example{font-size:13px;color:#ffbc99;line-height:1.4;margin:10px 0 3px}
+#why{font-size:14px;margin:5px 0 10px}
+#score{min-width:0}
+#score.short{min-width:0}
+@media(max-width:930px){
+ .cover{grid-template-columns:minmax(0,1fr);gap:6px}
+ .cover .switchers{grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr}
+ .cover .switcher{grid-template-columns:46px 1fr 46px}
+ .strip{grid-template-columns:1fr;gap:7px}
+ .transport{justify-content:space-between}
+ #song{display:block;font-size:18px;letter-spacing:-.6px;margin:0;color:#cabbdf}
+ header{flex-wrap:wrap;gap:0 8px}
+ .keyControls small:last-child{display:none}
+}
+@media(max-width:700px){
+ main{padding:0 9px 24px}
+ header .keyControls{order:3;width:100%;justify-content:center;padding-bottom:6px}
+ header>span{font-size:16px}
+ header>div:last-child{gap:8px}
+ header button{font-size:12px}
+ .cover,.strip{padding:9px}
+ .cover .switchers{gap:5px}
+ .cover .switcher{grid-template-columns:44px 1fr 44px;font-size:12px}
+ .cover .switcher span{padding:0 3px;white-space:normal;line-height:1.2}
+ .cover .switcher button{min-width:44px}
+ #title{font-size:16px}
+ .cover #instruction{font-size:13px;line-height:1.38;margin:0}
+ #song{display:none}
+ .transport .controls{display:grid;grid-template-columns:1fr auto 1fr;width:100%;gap:5px}
+ #play,#record{padding:7px 3px;min-width:0;font-size:13px}
+ .strip>.row{gap:5px}
+ #mood,#shuffle{padding:6px 7px}
+ #shuffle{font-size:12px}
+ #cue{font-size:12px}
+ #mood{min-width:88px;max-width:105px}
+ #tabs{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+ #chart .bar span strong{display:block}
+ #chart .bar span{font-size:11px;line-height:1.4}
+ #chart .bar{text-align:center}
+}
+@media(max-width:370px){.tempo b{width:43px;font-size:11px}.tempo button{min-width:44px}.cover .switcher{font-size:11px}#tabs select{padding-left:4px}}
