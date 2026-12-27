@@ -1,8 +1,34 @@
-const $=id=>document.getElementById(id), names='CDEFGABCDEFGAB', pitches=[48,50,52,53,55,57,59,60,62,64,65,67,69,71], letters='ASDFGHJKL;\'ZXV', white=[]
-for(let i=0;i<14;i++){
- let k=document.createElement('button');k.innerHTML=names[i]+'<kbd>'+letters[i]+'</kbd>';k.title=names[i]+(i<7?3:4);white.push(k);$('keys').append(k)
- bind(k,pitches[i])
- if(pitches[i+1]-pitches[i]==2){let b=document.createElement('button');b.className='black';b.style.left='calc(5px + (100% - 10px) * '+((i+1)/14)+' - 2.25%)';b.setAttribute('aria-label',k.title+' sharp');$('keys').append(b);bind(b,pitches[i]+1)}
+const $=id=>document.getElementById(id)
+const letters="ASDFGHJKL;'ZXV", keys=new Map()
+const scales=[
+ 'C D E F G A B','D♭ E♭ F G♭ A♭ B♭ C','D E F♯ G A B C♯',
+ 'E♭ F G A♭ B♭ C D','E F♯ G♯ A B C♯ D♯','F G A B♭ C D E',
+ 'F♯ G♯ A♯ B C♯ D♯ E♯','G A B C D E F♯','A♭ B♭ C D♭ E♭ F G',
+ 'A B C♯ D E F♯ G♯','B♭ C D E♭ F G A','B C♯ D♯ E F♯ G♯ A♯'
+].map(row=>row.split(' '))
+const natural=[0,2,4,5,7,9,11]
+let shift=0, pitches=[], spell=[], chords={}
+const transpose=n=>n+shift
+const note=n=>spell[n%12],label=n=>note(n)+(Math.floor(n/12)-1)
+function renderKeyboard(){
+ keys.clear()
+ $('keys').replaceChildren()
+ const first=pitches[0]-(natural.includes(pitches[0]%12)?0:1)
+ const last=pitches.at(-1)+(natural.includes(pitches.at(-1)%12)?0:1)
+ const count=Array.from({length:last-first+1},(_,i)=>first+i).filter(n=>natural.includes(n%12)).length
+ let whites=0
+ for(let n=first;n<=last;n++){
+  const k=document.createElement('button'), i=pitches.indexOf(n)
+  if(natural.includes(n%12))whites++
+  else{
+   k.className='black'
+   k.style.left='calc(5px + (100% - 10px) * '+(whites/count)+' - 2.25%)'
+  }
+  k.title=label(n)
+  k.setAttribute('aria-label',label(n)+(i>=0?' shortcut '+letters[i]:''))
+  k.innerHTML=note(n)+'<kbd>'+(i>=0?letters[i]:'&nbsp;')+'</kbd>'
+  keys.set(n,k);bind(k,n);$('keys').append(k)
+ }
 }
 function bind(k,n){k.onpointerdown=e=>{e.preventDefault();hit(n,k)};k.onclick=e=>{if(!e.detail)hit(n,k)}}
 function flash(k){k.classList.add('down');clearTimeout(k.t);k.t=setTimeout(()=>k.classList.remove('down'),270)}
@@ -11,13 +37,42 @@ function tone(n,t,d,v,out){
  for(let [h,a] of [[1,1],[2,.28],[3,.11],[4,.045]]){
  let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*h;let gain=g.gain;gain.setValueAtTime(0,t);gain.linearRampToValueAtTime(v*a,t+.009);gain.exponentialRampToValueAtTime(v*a*.25,t+d*.72);gain.exponentialRampToValueAtTime(.00001,t+d+.08);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.1)}
 }
-const note=n=>'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[n%12],label=n=>note(n)+(Math.floor(n/12)-1)
-const chords={
+const originalChords={
  A:['Am7',45,60,64,67],F:['Fmaj7',41,60,64,69],C:['Cadd9',48,62,64,67],G:['Gsus4',43,60,62,67],
  D:['Dm7',38,60,65,69],E:['Em7',40,62,67,71],B:['G',43,59,62,67],M:['Cmaj7',48,59,64,67]}
-// Nashville numbers use C as 1, including progressions centred on its relative minor.
-const degrees={C:1,D:2,E:3,F:4,G:5,A:6,B:7}
-const nashville=name=>degrees[name[0]]+name.slice(1)
+const degrees='CDEFGAB'
+function nashville(name){
+ const root=name.match(/^[A-G][♭♯]?/)[0]
+ return (scales[$('key').selectedIndex].indexOf(root)+1)+name.slice(root.length)
+}
+function inKey(text){
+ return text.replace(/\b(A3|C4|E4)\b/g,n=>label(transpose({A3:57,C4:60,E4:64}[n])))
+ .replace('starting on A.', 'starting on '+note(transpose(57))+'.')
+ .replace('ending on A, then C.', 'ending on '+note(transpose(57))+', then '+note(transpose(60))+'.')
+ .replace('The C just','The '+note(transpose(60))+' just')
+}
+function setKey(index){
+ const scale=scales[index], oldShift=shift
+ shift=index>6?index-12:index
+ call=call.map(n=>n-oldShift+shift)
+ spell=(scale.some(n=>n.includes('♭'))?'C D♭ D E♭ E F G♭ G A♭ A B♭ B':'C C♯ D D♯ E F F♯ G G♯ A A♯ B').split(' ')
+ natural.forEach((pitch,i)=>spell[(pitch+index)%12]=scale[i])
+ pitches=[48,50,52,53,55,57,59,60,62,64,65,67,69,71].map(transpose)
+ for(const [id,[name,...tones]] of Object.entries(originalChords)){
+  chords[id]=[scale[degrees.indexOf(name[0])]+name.slice(1), ...tones.map(transpose)]
+ }
+ $('reference').textContent=scale[0]+' = 1'
+ $('numbersHelp').textContent='Nashville numbers use '+scale[0]+' major as the reference. '+scale.map((n,i)=>n+' = '+(i+1)).join(', ')+'. The chord quality stays the same. '+chords.A[0]+' is 6m7 and '+chords.F[0]+' is 4maj7.'
+ $('earStart').textContent=label(transpose(57))
+ $('feedback').textContent=''
+ renderKeyboard();showChart();showStep()
+}
+scales.forEach(([major,,,,,minor],index)=>{
+ const option=document.createElement('option')
+ option.value=index;option.textContent=minor+' minor / '+major+' major'
+ $('key').append(option)
+})
+$('key').onchange=()=>reset(()=>setKey($('key').selectedIndex))
 const presets=[['Night Bus','AFCG','AFME','ADFG','AFDG'],['Daybreak','CFAG','CFDA','MFAF','CBFA'],['Undercurrent','DEAF','ADEG','DFAE','EAFG']]
 // Each exercise pairs a playing instruction with a listening goal.
 const modes=[
@@ -29,7 +84,7 @@ const modes=[
  ['Target','Follow the chords',
   ['Find a landing note','Play the leftmost purple key with your right hand on beat 1 of each bar. Hold it for four beats. Let the backing play the bass.','Each note belongs to the chord underneath it. Hear how even a repeated note can sound different when the bass moves.'],
   ['Move as little as possible','Start on E4 or the closest purple key. On each new beat 1, play the nearest purple key to your last note. Repeat that note if it stays purple.','Small steps connect the chords into a smooth melody. This is called voice leading.'],
-  ['Create tension, then resolve it','Find the leftmost note of the next right-hand chord. On beat 4, play the white key immediately above it. On beat 1, step down to the target.','The first note leads your ear towards the next one. Listen for the release when the chord and your target arrive together.'],
+  ['Create tension, then resolve it','Find the leftmost note of the next right-hand chord. On beat 4, play the next note up in the selected scale. On beat 1, step down to the target.','The first note leads your ear towards the next one. Listen for the release when the chord and your target arrive together.'],
   ['Arrive early','Look one chord ahead. Play its first right-hand note halfway between beat 4 and the next beat 1. Hold it across the chord change.','Playing early creates forward motion. Listen for the backing catching up to your melody.']],
  ['Hands','Play with both hands',
   ['Separate the hands','On your piano, play the chart’s bass note with your left hand on beat 1. Tap E4 with your right hand on 2 and 4. Repeat with the next bass note.','The app leaves out the bass and chord attacks here. Keeping one right-hand note steady lets you focus on moving the left hand in time.'],
@@ -52,8 +107,8 @@ function showChart(){
 }
 function highlight(i){
  bar=i;let ns=chords[seq[i]].slice(2)
- white.forEach((k,j)=>k.classList.toggle('target',mode!==3&&ns.includes(pitches[j])))
- $('notes').textContent=mode===3?'Ear training · start on A3':'RH '+ns.map(label).join(' · ')
+ keys.forEach((k,n)=>k.classList.toggle('target',mode!==3&&ns.includes(n)))
+ $('notes').textContent=mode===3?inKey('Ear training · start on A3'):'RH '+ns.map(label).join(' · ')
  Array.from($('chart').children).forEach((k,j)=>k.classList.toggle('on',j===i))
 }
 function reset(fn){let playing=run;stop();fn();if(playing)start()}
@@ -72,13 +127,13 @@ function showStep(){
  $('newCall').hidden=mode!==3
  const [title,task,why]=modes[mode][index+2]
  $('title').textContent=title
- $('instruction').textContent=task
- $('why').textContent=why
+ $('instruction').textContent=inKey(task)
+ $('why').textContent=inKey(why)
  const targets=[...seq].map(c=>chords[c][2])
  const above=n=>pitches[pitches.indexOf(n)+1]
  const example=mode===1?[
   'This loop · '+targets.map(label).join(' → '),
-  'Try starting on '+label(chords[seq[0]].slice(2).reduce((a,b)=>Math.abs(a-64)<=Math.abs(b-64)?a:b)),
+  'Try starting on '+label(chords[seq[0]].slice(2).reduce((a,b)=>Math.abs(a-transpose(64))<=Math.abs(b-transpose(64))?a:b)),
   'Bars 1 → 2 · '+label(above(targets[1]))+' on 4 → '+label(targets[1])+' on 1',
   'Bars 1 → 2 · play '+label(targets[1])+' on the “and” after 4'
  ][index]:mode===2?'Left hand · '+[...seq].map(c=>label(chords[c][1])).join(' → '):mode===3?'Use Reveal to check the notes. Choose New phrase when ready.':mode===0?'Bars 1–2 · Listen　 /　 Bars 3–4 · Your turn':''
@@ -93,7 +148,7 @@ function move(delta){
 $('prev').onclick=()=>move(-1)
 $('nextStep').onclick=()=>move(1)
 $('newCall').onclick=()=>reset(()=>{call=makeCall(call);$('feedback').textContent='New phrase ready'})
-showChart();choose(0)
+
 $('action').onclick=()=>{if(mode!==3)return $('fingers').showModal()
  if(!phrase.length)return $('feedback').textContent='Press Play to hear the first phrase.'
  $('feedback').textContent='Phrase • '+phrase.map(label).join(' – ')}
@@ -109,13 +164,13 @@ function hit(n,k,v=.85){
  $('feedback').textContent=label(n)+'　·　'+(n%12===b%12?'Root of ':ns.some(x=>x%12===n%12)?'Chord tone in ':'Colour or passing note over ')+name
  }}
 document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||['SELECT','INPUT'].includes(e.target.tagName))return
- let i=letters.indexOf(e.key.toUpperCase());if(i>=0)hit(pitches[i],white[i])})
+ let i=letters.indexOf(e.key.toUpperCase());if(i>=0)hit(pitches[i],keys.get(pitches[i]))})
 $('midi').onclick=async()=>{
  try{init();if(!navigator.requestMIDIAccess)throw Error()
  let midi=await navigator.requestMIDIAccess()
  function connect(){let inputs=[...midi.inputs.values()]
  $('device').textContent=inputs.length?'MIDI · '+inputs.map(p=>p.name).join(', '):'Waiting for a MIDI keyboard…'
- for(let p of inputs)p.onmidimessage=({data:[status,n,v]})=>{if((status&240)===144&&v)hit(n,white[pitches.indexOf(n)],v/127)}}
+ for(let p of inputs)p.onmidimessage=({data:[status,n,v]})=>{if((status&240)===144&&v)hit(n,keys.get(n),v/127)}}
  midi.onstatechange=connect;connect();$('midi').textContent='MIDI enabled'
  }catch{$('device').textContent='MIDI unavailable. Open the site directly in Chrome or Edge and allow MIDI access, or use the on-screen keys.'}}
 const volumes=[.58,.52,.65,.84,.33,.48]
@@ -139,9 +194,9 @@ function later(t,fn){let token=id;setTimeout(()=>{if(token===id)fn()},Math.max(0
 let call=[]
 function makeCall(previous){
  const options=[]
- for(const middle of [60,62,64,67]){
-  for(const last of [57,60,62,64,67]){
-   if(last!==middle && (middle!==previous[1]||last!==previous[2]))options.push([57,middle,last])
+ for(const middle of [60,62,64,67].map(transpose)){
+  for(const last of [57,60,62,64,67].map(transpose)){
+   if(last!==middle && (middle!==previous[1]||last!==previous[2]))options.push([transpose(57),middle,last])
   }
  }
  return options[Math.floor(Math.random()*options.length)]
@@ -153,7 +208,7 @@ function schedule(b,t,q){
  let current=call
  later(t,()=>{
  if(!s)highlight(i)
- if(!p){phrase=current;answer=[];accept=false;if(mode===3)$('feedback').textContent='Listen · first note A3'}
+ if(!p){phrase=current;answer=[];accept=false;if(mode===3)$('feedback').textContent=inKey('Listen · first note A3')}
  if(p===8&&mode===3){accept=true;if(!$('feedback').textContent.startsWith('Phrase'))$('feedback').textContent='Your turn · play three notes'}
  $('cue').textContent=(mode===3||mode===0?(p<8?'Listen':'Your turn'):'Bar '+(i+1))+' · '+(s+1)+'/4'
  document.querySelectorAll('.beats i').forEach((el,j)=>el.classList.toggle('lit',Math.floor(j/4)===i&&j<=p))
@@ -168,9 +223,10 @@ function schedule(b,t,q){
  if(mode!==2&&(s===0||s===2||s===3&&i%2))notes.forEach((n,j)=>tone(n,t+q*(s===0?.02:.5)+j*.008,q*(s?.44:1.55),s?.054:.082,outputs[1]))
  if(mode===3&&[0,2,4].includes(p))tone(call[p/2],t,q*1.6,.39,outputs[3])
  if(mode===0){
- let pattern=[[0,57],[1.5,60],[2,64],[4,57],[5.5,60],[6,h===1?chords[seq[1]][3]:64]]
+ let pattern=[[0,57],[1.5,60],[2,64],[4,57],[5.5,60],[6,64]].map(([at,n])=>[at,transpose(n)])
+ if(h===1)pattern[5][1]=chords[seq[1]][3]
  pattern.forEach(([at,n],j)=>{if(h===2)at+=.5;if(Math.floor(at)!==p||h===3&&j%3===1)return
- let when=t+q*(at-p);tone(n,when,q*.83,.29,outputs[3]);later(when,()=>flash(white[pitches.indexOf(n)]))})}
+ let when=t+q*(at-p);tone(n,when,q*.83,.29,outputs[3]);later(when,()=>flash(keys.get(n)))})}
 }
 function tick(){if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;while(next<ctx.currentTime+.12){let q=60/speed;schedule(count++,next,q);next+=q}}
 function stop(){run=false;id++;clearInterval(timer);finish();outputs?.forEach(g=>g.gain.setTargetAtTime(0,ctx.currentTime,.012));$('play').textContent='▶　Play';$('cue').textContent='Ready · 4 beats in';accept=false;phrase=[];highlight(0);document.querySelectorAll('.lit').forEach(k=>k.classList.remove('lit'))}
@@ -182,3 +238,5 @@ async function start(){
 $('play').onclick=()=>run?stop():start()
 function tempo(step){speed=Math.min(140,Math.max(110,speed+step));$('bpm').textContent=speed+' bpm'}
 $('less').onclick=()=>tempo(-2);$('more').onclick=()=>tempo(2)
+$('key').selectedIndex=0
+setKey(0);choose(0)
